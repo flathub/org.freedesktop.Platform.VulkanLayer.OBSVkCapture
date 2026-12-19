@@ -19,17 +19,18 @@ flatpak install org.freedesktop.Platform.VulkanLayer.OBSVkCapture
 Permissions
 -----------
 
-The capture tools communicate with OBS via an abstract socket. Therefore it is necessary for both OBS Studio and the captured application to have networking permissions. Luckily OBS Studio already has this, as well as Steam.
+The capture tools communicate with OBS through a unix socket. Recent obs-vkcapture versions use a filesystem pathname socket in `$XDG_RUNTIME_DIR/obs-vkcapture/` (with a fallback to the older abstract socket). The pathname socket works across flatpak's network-namespace isolation, so the captured application does NOT need networking permissions - it only needs read access to that directory:
 
-To check if the application you're trying to capture has permission to use networking, use the following command:
+```
+flatpak override --filesystem=xdg-run/obs-vkcapture <APP ID>
+```
+
+To check if the application you're trying to capture has it, use the following command:
 ```
 flatpak info --show-permissions <APP ID>
 ```
 where `<APP ID>` is the ID of the application that you want to capture.
-If your output contains a line looking like `shared=network,...`, then
-networking is already enabled for that application.
+If your output contains a line looking like `filesystems=xdg-run/obs-vkcapture`, then
+access is already enabled for that application.
 
-If the application you're trying to capture does not currently have networking permissions, you can add them with the following command:
-```
-flatpak override --share=network <APP ID>
-```
+OBS Studio itself needs the same grant (it is added to the flathub manifest). Note that this requires an obs-vkcapture build with the pathname-socket fallback; older builds used the abstract socket and needed `flatpak override --share=network <APP ID>` on the captured application instead.
